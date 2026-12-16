@@ -1,13 +1,15 @@
 import requests, time, uuid
 import urllib3
+
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
 TG_TOKEN = "9162270861:AAEidtEnMCBDAn46aaQH9b3igI3Ohz0mIGY"
 TB_TOKEN = "t.r4f8zxQmM28zZkaKy6Q8o7GKSBqFIr7d7F3qrEmz6eoVDJL-K66phmQwFINFWMqUcwblNnZU1fSnbZQwheWPmQ"
 TG_URL = f"https://api.telegram.org/bot{TG_TOKEN}"
 TB_URL = "https://invest-public-api.tbank.ru/rest/tinkoff.public.invest.api.contract.v1.SandboxService"
 
 def tb_post(method, body=None):
-        r = requests.post(
+    r = requests.post(
         f"{TB_URL}/{method}",
         headers={"Authorization": f"Bearer {TB_TOKEN}", "Content-Type": "application/json"},
         json=body or {},
@@ -85,7 +87,10 @@ while time.time() - start < 20400:
                     p = get_portfolio(acc)
                     positions = p.get("positions", [])
                     if positions:
-                        lines = [f"• {x.get('ticker', '?')}: {x.get('quantity', {}).get('units', '0')} шт." for x in positions]
+                        lines = []
+                        for x in positions:
+                            q = x.get("quantity", {}).get("units", "0")
+                            lines.append(f"• {x.get('ticker', x.get('figi', '?'))}: {q} шт.")
                         ans = "Портфель:\n" + "\n".join(lines)
                     else:
                         ans = "Портфель пуст."
@@ -96,7 +101,7 @@ while time.time() - start < 20400:
                     keywords = ["bitcoin", "биткоин", "btc", "crypto", "рост", "rally", "surge"]
                     if any(k in news for k in keywords):
                         res = buy_sber(acc)
-                        if "orderId" in res:
+                        if res.get("orderId"):
                             ans = "✅ Виртуально куплена 1 акция SBER."
                         else:
                             ans = f"❌ Ошибка: {res.get('message', res)}"
@@ -106,7 +111,7 @@ while time.time() - start < 20400:
 
                 elif txt == "/sell":
                     res = sell_sber(acc)
-                    if "orderId" in res:
+                    if res.get("orderId"):
                         ans = "✅ Виртуально продана 1 акция SBER."
                     else:
                         ans = f"❌ Ошибка: {res.get('message', res)}"
